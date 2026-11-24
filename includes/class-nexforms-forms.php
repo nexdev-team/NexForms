@@ -138,6 +138,7 @@ final class NexForms_Forms {
 			wp_update_post( array( 'ID' => $p->ID, 'post_name' => wp_unique_post_slug( $slug, $p->ID, 'publish', self::POST_TYPE, 0 ) ) );
 		}
 		NexForms_Fast::sync();
+		NexForms_Tickets::install();
 		update_option( 'nexforms_version', NEXFORMS_VERSION, true );
 	}
 

@@ -3,6 +3,12 @@
 Each release's section below is published as the GitHub release notes and shown in WordPress under
 Plugins → NexForms → View details. Write it in English, for site owners: what changed and what to do, if anything.
 
+## 0.1.10
+
+- **Ticket numbers no longer restart.** Counters were stored as WordPress options, which database-cleaning plugins (e.g. Advanced Database Cleaner) can delete as "orphaned"; the numbering then started again at 1 (reported on cpapstore.eu after SUP-…9). Counters now live in their own small table, `{prefix}nexforms_counters`, and existing counters are moved there automatically on update, keeping their numbers. If the table is ever removed, it is recreated.
+- **Correct the numbering.** NexForms → Settings → *Ticket numbers* shows the last number of each prefix and the next ticket. You can change it, e.g. to continue an old sequence. Only counters you change are saved, so a ticket issued while the page is open is never reused.
+- Deleting the plugin keeps the counters, so a reinstall never hands out the same ticket numbers again.
+
 ## 0.1.9
 
 - **`{name}` in the auto-reply is the visitor's first name.** "Hello {name}," now works on forms with separate First name / Last name fields (it used to stay as `{name}`), and uses only the first name ("Hello John,"), also when the form has a single Name field. If the form has no name, the line reads "Hello,".

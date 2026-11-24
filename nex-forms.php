@@ -33,7 +33,13 @@ require_once NEXFORMS_DIR . 'includes/class-nexforms-fast.php';
 
 NexForms_Updater::init();
 
-register_activation_hook( __FILE__, array( 'NexForms_Fast', 'sync' ) );
+register_activation_hook(
+	__FILE__,
+	static function () {
+		NexForms_Fast::sync();
+		NexForms_Tickets::install();
+	}
+);
 register_deactivation_hook( __FILE__, array( 'NexForms_Fast', 'remove' ) );
 
 add_action( 'init', static function () {

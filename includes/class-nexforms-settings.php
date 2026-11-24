@@ -38,6 +38,7 @@ final class NexForms_Settings {
 		$s = self::get();
 		$s['turnstile_secret_set'] = '' !== $s['turnstile_secret'];
 		$s['fast_submit_status']   = NexForms_Fast::status();
+		$s['ticket_counters']      = (object) NexForms_Tickets::counters();
 		$s['background_supported'] = function_exists( 'litespeed_finish_request' ) || function_exists( 'fastcgi_finish_request' );
 		unset( $s['turnstile_secret'] );
 		return $s;
@@ -78,6 +79,15 @@ final class NexForms_Settings {
 				array_unique( array_filter( array_map( 'strtoupper', array_map( 'strval', $list ) ), array( 'NexForms_Countries', 'exists' ) ) )
 			);
 		}
+		// Ticket counters are not settings: they are written to their own table, never to this option.
+		if ( isset( $in['ticket_counters'] ) && is_array( $in['ticket_counters'] ) ) {
+			foreach ( $in['ticket_counters'] as $prefix => $last ) {
+				if ( is_numeric( $last ) ) {
+					NexForms_Tickets::set_last( (string) $prefix, (int) $last );
+				}
+			}
+		}
+		unset( $s['ticket_counters'], $s['fast_submit_status'], $s['background_supported'] );
 		update_option( self::OPTION, $s, true );
 		NexForms_Fast::sync();
 		return self::public_view();

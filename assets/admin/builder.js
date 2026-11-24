@@ -797,7 +797,8 @@
 		var tg = useState(false), testing = tg[0], setTesting = tg[1];
 		var n = useNotice(), toast = n[0], notify = n[1];
 
-		useEffect(function () { apiFetch({ path: API + '/settings' }).then(setS, function (e) { notify(errorText(e), 'error'); }); }, [notify]);
+		var loadedCounters = useRef({});
+		useEffect(function () { apiFetch({ path: API + '/settings' }).then(function (r) { loadedCounters.current = Object.assign({}, r.ticket_counters || {}); setS(r); }, function (e) { notify(errorText(e), 'error'); }); }, [notify]);
 		if (!s) return h('div', { className: 'nfb-empty' }, h(C.Spinner));
 
 		var set = function (patch) { setS(Object.assign({}, s, patch)); };
@@ -806,8 +807,12 @@
 		function save() {
 			setSaving(true);
 			var data = Object.assign({}, s, { turnstile_secret: secret, turnstile_clear_secret: clear });
+			// Send only counters the admin changed: an unchanged value could be older than a ticket issued meanwhile.
+			var changed = {};
+			Object.keys(s.ticket_counters || {}).forEach(function (p) { if (s.ticket_counters[p] !== loadedCounters.current[p]) changed[p] = s.ticket_counters[p]; });
+			data.ticket_counters = changed;
 			apiFetch({ path: API + '/settings', method: 'POST', data: data })
-				.then(function (r) { setS(r); setSecret(''); setClear(false); BOOT.turnstileReady = !!(r.turnstile_site_key && r.turnstile_secret_set); notify(__('Settings saved.', 'nex-forms')); })
+				.then(function (r) { loadedCounters.current = Object.assign({}, r.ticket_counters || {}); setS(r); setSecret(''); setClear(false); BOOT.turnstileReady = !!(r.turnstile_site_key && r.turnstile_secret_set); notify(__('Settings saved.', 'nex-forms')); })
 				.catch(function (e) { notify(errorText(e), 'error'); })
 				.then(function () { setSaving(false); });
 		}
@@ -846,6 +851,21 @@
 				h(C.ToggleControl, { label: __('Fast submissions', 'nex-forms'), checked: !!s.fast_submit, onChange: function (v) { set({ fast_submit: v }); }, help: s.fast_submit_status === 'failed' ? __('The helper file could not be written to wp-content/mu-plugins. Check that folder’s permissions.', 'nex-forms') : __('When a form is sent, WordPress loads only NexForms and the mail plugin (e.g. FluentSMTP) instead of every plugin. Other pages are not affected. Turn off if another plugin must see form submissions.', 'nex-forms') }),
 				h(C.ToggleControl, { label: __('Send the email after answering the visitor', 'nex-forms'), checked: !!s.background_mail, disabled: !s.background_supported, onChange: function (v) { set({ background_mail: v }); }, help: s.background_supported ? __('The visitor sees the success message right away instead of waiting for the mail provider. If sending fails, it is recorded in FluentSMTP’s log instead of being shown to the visitor.', 'nex-forms') : __('Not available on this server (needs LiteSpeed or PHP-FPM).', 'nex-forms') })
 			),
+
+			Object.keys(s.ticket_counters || {}).length ? h('section', { className: 'nfb-card nfb-card-pad' },
+				h('h2', null, __('Ticket numbers', 'nex-forms')),
+				h('p', { className: 'nfb-hint' }, __('Last number issued for each prefix. The next ticket gets the following number. Change it only to correct the numbering, e.g. after a reset.', 'nex-forms')),
+				h('div', { className: 'nfb-ticket-map' }, Object.keys(s.ticket_counters).map(function (p) {
+					var last = s.ticket_counters[p];
+					var pad = function (n) { n = String(Math.max(0, parseInt(n, 10) || 0) + 1); while (n.length < 5) n = '0' + n; return n; };
+					return h('div', { className: 'nfb-ticket-row nfb-counter-row', key: p },
+						h('span', null, h('code', null, p), ' ', h('span', { className: 'nfb-muted' }, sprintf(__('next: %s', 'nex-forms'), p + '-' + pad(last)))),
+						h('input', { type: 'number', min: 0, value: last, 'aria-label': sprintf(__('Last number for %s', 'nex-forms'), p), onChange: function (e) {
+							var c = Object.assign({}, s.ticket_counters); c[p] = e.target.value === '' ? 0 : parseInt(e.target.value, 10); set({ ticket_counters: c });
+						} })
+					);
+				}))
+			) : null,
 
 			h('section', { className: 'nfb-card nfb-card-pad' },
 				h('h2', null, __('Phone field', 'nex-forms')),

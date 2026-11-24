@@ -276,8 +276,14 @@ remove_all_actions( 'shutdown' );
 remove_filter( 'nexforms_send_after_response', '__return_true' );
 
 echo "Tickets\n";
+$wpdb->query( 'DROP TABLE IF EXISTS ' . NexForms_Tickets::table() );
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'nexforms\\_ticket\\_seq\\_%'" );
 wp_cache_flush();
+// A counter left by 0.1.7–0.1.9 (stored as an option) must carry over.
+add_option( 'nexforms_ticket_seq_old', '9', '', false );
+NexForms_Tickets::install();
+ok( array( 'OLD' => 9 ) === NexForms_Tickets::counters() && false === get_option( 'nexforms_ticket_seq_old' ), 'legacy option counter moved to the counters table' );
+ok( 'OLD-00010' === NexForms_Tickets::next( 'old' ), 'numbering continues after the move (9 → 10)' );
 wp_set_current_user( 1 );
 $tf = NexForms_Forms::get( $id );
 $tf['settings']['ticket']          = true;
@@ -308,6 +314,19 @@ ok( 'RET-00001' === $r['ticket'], 'section "masks" gets its own prefix and count
 list( , $r ) = req( 'POST', '/nexforms/v1/submit/' . $id, array_merge( $tg, array( 'topic' => 'devices' ) ), true );
 ok( 'TST-00003' === $r['ticket'], 'other sections fall back to the form prefix' );
 ok( array( 'RET' => 1, 'TST' => 3 ) === array_intersect_key( NexForms_Tickets::counters(), array( 'RET' => 1, 'TST' => 1 ) ), 'counters stored per prefix' );
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'nexforms%seq%'" ); // what a DB cleaner would remove
+ok( 'TST-00004' === NexForms_Tickets::next( 'TST' ), 'deleting options (DB cleaners) no longer resets the numbering' );
+for ( $i = 0; $i < 7; $i++ ) { NexForms_Tickets::next( 'TST' ); }
+ok( 'TST-00012' === NexForms_Tickets::next( 'TST' ), 'past 9 → 10, 11, 12' );
+$wpdb->query( 'DROP TABLE ' . NexForms_Tickets::table() );
+ok( 'TST-00001' === NexForms_Tickets::next( 'TST' ) && 1 === NexForms_Tickets::counters()['TST'], 'dropped table is recreated automatically' );
+wp_set_current_user( 1 );
+list( , $st ) = req( 'POST', '/nexforms/v1/settings', array( 'ticket_counters' => array( 'TST' => 11 ) ) );
+ok( 11 === ( (array) $st['ticket_counters'] )['TST'], 'admin can correct the last number' );
+$opt = get_option( 'nexforms_settings' );
+ok( ! isset( $opt['ticket_counters'] ), 'counters are not stored in the settings option' );
+wp_set_current_user( 0 );
+ok( 'TST-00012' === NexForms_Tickets::next( 'TST' ), 'numbering continues from the corrected value' );
 
 echo "Auto-reply\n";
 wp_set_current_user( 1 );
