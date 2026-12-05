@@ -82,6 +82,9 @@ final class NexForms_Render {
 		$config = array(
 			'endpoint' => rest_url( 'nexforms/v1/submit/' . (int) $form['id'] ),
 			'min'      => (int) $settings['min_seconds'],
+			// For the dataLayer event after a successful send. Only the form's id and admin title, never what the visitor typed.
+			'id'       => (int) $form['id'],
+			'name'     => (string) $form['title'],
 		);
 
 		ob_start();

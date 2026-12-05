@@ -8,6 +8,7 @@ Plugins → NexForms → View details. Write it in English, for site owners: wha
 - **Ticket numbers no longer restart.** Counters were stored as WordPress options, which database-cleaning plugins (e.g. Advanced Database Cleaner) can delete as "orphaned"; the numbering then started again at 1 (reported on cpapstore.eu after SUP-…9). Counters now live in their own small table, `{prefix}nexforms_counters`, and existing counters are moved there automatically on update, keeping their numbers. If the table is ever removed, it is recreated.
 - **Correct the numbering.** NexForms → Settings → *Ticket numbers* shows the last number of each prefix and the next ticket. You can change it, e.g. to continue an old sequence. Only counters you change are saved, so a ticket issued while the page is open is never reused.
 - Deleting the plugin keeps the counters, so a reinstall never hands out the same ticket numbers again.
+- **Google Tag Manager event.** After a message is sent successfully, NexForms pushes `{ event: 'nexforms_sent', nexforms_form_id, nexforms_form_name }` to `dataLayer`. Use a GTM *Custom Event* trigger on `nexforms_sent` (filter on `nexforms_form_id` if needed) to fire a Google Ads conversion or a GA4 `generate_lead` event. Only the form's id and title are sent, never what the visitor typed. Failed or blocked sends push nothing.
 
 ## 0.1.9
 

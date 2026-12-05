@@ -197,6 +197,10 @@
 				.then(function (r) { return r.json().catch(function () { return { ok: false, message: msg('network') }; }); })
 				.then(function (res) {
 					if (res && res.ok) {
+						// For Google Tag Manager: a "nexforms_sent" event with the form's id and title only.
+						// Nothing the visitor typed is pushed. GTM reads it only if it is loaded (e.g. after consent).
+						window.dataLayer = window.dataLayer || [];
+						window.dataLayer.push({ event: 'nexforms_sent', nexforms_form_id: cfg.id || 0, nexforms_form_name: cfg.name || '' });
 						if (res.redirect) { window.location.href = res.redirect; return; }
 						form.classList.add('nf-done');
 						var box = setStatus(form, res.message || '', 'success', true);
