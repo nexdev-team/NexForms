@@ -3,10 +3,6 @@
 Each release's section below is published as the GitHub release notes and shown in WordPress under
 Plugins → NexForms → View details. Write it in English, for site owners: what changed and what to do, if anything.
 
-## 0.1.11
-
-- **Lead tracking works on forms that redirect.** When a form has *Redirect after sending*, the `nexforms:sent` browser event was skipped, so scripts listening for it (such as NexTag's `generate_lead`) missed those leads. The event is now sent before the redirect and carries `detail: { id, name, redirect }`. The `nexforms_sent` dataLayer event is unchanged.
-
 ## 0.1.10
 
 - **Ticket numbers no longer restart.** Counters were stored as WordPress options, which database-cleaning plugins (e.g. Advanced Database Cleaner) can delete as "orphaned"; the numbering then started again at 1 (reported on cpapstore.eu after SUP-…9). Counters now live in their own small table, `{prefix}nexforms_counters`, and existing counters are moved there automatically on update, keeping their numbers. If the table is ever removed, it is recreated.

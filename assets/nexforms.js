@@ -201,8 +201,6 @@
 						// Nothing the visitor typed is pushed. GTM reads it only if it is loaded (e.g. after consent).
 						window.dataLayer = window.dataLayer || [];
 						window.dataLayer.push({ event: 'nexforms_sent', nexforms_form_id: cfg.id || 0, nexforms_form_name: cfg.name || '' });
-						// For other scripts (e.g. NexTag). Sent before any redirect, so listeners always get it.
-						form.dispatchEvent(new CustomEvent('nexforms:sent', { bubbles: true, detail: { id: cfg.id || 0, name: cfg.name || '', redirect: res.redirect || '' } }));
 						if (res.redirect) { window.location.href = res.redirect; return; }
 						form.classList.add('nf-done');
 						var box = setStatus(form, res.message || '', 'success', true);
@@ -214,6 +212,7 @@
 						box.appendChild(again);
 						box.setAttribute('tabindex', '-1');
 						box.focus();
+						form.dispatchEvent(new CustomEvent('nexforms:sent', { bubbles: true }));
 						return;
 					}
 					if (res && res.errors) {
