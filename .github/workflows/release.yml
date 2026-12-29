@@ -17,6 +17,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check version and prepare release notes
+        run: bash bin/release-notes.sh "${GITHUB_REF_NAME#v}" > notes.md
+
       - name: Check PHP syntax
         run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l > /dev/null
 
@@ -38,10 +41,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Release notes come from this version's section in CHANGELOG.md (English).
-          VERSION="${GITHUB_REF_NAME#v}"
-          awk -v v="$VERSION" '$0 ~ "^## " { if (p) exit; if ($2 == v) { p=1; next } } p' CHANGELOG.md > notes.md
-          [ -s notes.md ] || { echo "::error::CHANGELOG.md has no '## $VERSION' section"; exit 1; }
           cat notes.md
           gh release create "$GITHUB_REF_NAME" nex-forms.zip nex-forms.zip.sha256 \
             --title "NexForms ${GITHUB_REF_NAME#v}" \
