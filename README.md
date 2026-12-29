@@ -32,6 +32,10 @@ Installed sites update from GitHub Releases like any other plugin: **Plugins →
 
 ### Publishing a release
 
+Version 0.1.11 was withdrawn in commit `9816fb7`. Leave its draft unpublished.
+The public release stayed at 0.1.10. Use a fresh version starting with 0.1.12.
+The local release script and the tag workflow reject 0.1.11 even if its changelog entry returns.
+
 ```
 # first add a "## 0.2.0" section to CHANGELOG.md (English) and commit it
 bin/release.sh 0.2.0      # sets the version in nex-forms.php, commits, tags v0.2.0
@@ -62,6 +66,7 @@ Theme overrides: any `--nf-*` CSS variable on `.nf` (e.g. `.nf { --nf-accent: #0
 ## Development
 
 ```
+bash tests/release-notes.sh                    # check release eligibility and note selection
 php tests/integration.php /path/to/wordpress   # 83 checks: REST, sanitising, validation, mail, Turnstile, rate limit, IPs
 php tests/updater.php /path/to/throwaway-wp release.zip 0.1.1   # 12 checks: GitHub release → real plugin upgrade
 python3 bin/make-translations.py                 # rebuild Greek + Bulgarian .po/.mo
